@@ -13,6 +13,10 @@ jobs:
   test:
     name: Run Backend Tests
     runs-on: ubuntu-latest
+
+    env:
+      SECRET_KEY: "test-secret-key-for-ci-only"
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
