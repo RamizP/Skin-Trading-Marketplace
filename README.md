@@ -4,6 +4,8 @@
 
 Sign in with username `guest` and password `GuestDemo123!`, or create your own account.
 
+A full-stack trading marketplace for virtual game items, built to explore order matching, database transactions, and data consistency.
+
 I got the idea from CS:GO skins and, to some extent, crypto and stock markets. I wanted to build something difficult: a project involving database design, transactions, ACID properties, and concurrency between users. My motivation was to see how far I could go building and architecting the backend myself.
 
 ![Marketplace](docs/images/marketplace.png)
@@ -29,6 +31,12 @@ Cases are also tradable items: users can keep them in their inventory, sell them
 Completed trades are recorded in history, including the buyer, seller, item, wear, and paid price. The history entry commits or rolls back together with the trade.
 
 Accounts use virtual test balances, and the items are not connected to Steam.
+
+## Tech stack and backend architecture
+
+**Backend:** Python 3.13, FastAPI, Pydantic, SQLAlchemy, SQLite, and Alembic. Authentication uses JWT. The frontend uses React, TypeScript, and Vite. Tests use Pytest and Playwright.
+
+The backend is organized by domain. Routers expose the API, services coordinate workflows, and repositories handle database queries. The trading engine matches incoming orders by best price, then creation time. Order execution updates balances, inventory, orders, and trade history in one transaction; the SQLite unit of work uses `BEGIN IMMEDIATE` and rolls back on failure.
 
 ## What I learned
 
@@ -183,6 +191,17 @@ npm --prefix trading-engine-frontend run test:e2e
 
 </details>
 
+## Docker
+
+The multi-stage `Dockerfile` builds the frontend with Node.js, then packages it with the FastAPI app in a Python 3.13 image. Docker Compose runs one backend service on port `8000`, uses its default network, mounts the external `trading-data` volume at `/data`, and checks the `/health` endpoint.
+
+Create `src/.env` from the example and set `SECRET_KEY`. Create the external volume before starting Compose. To keep the SQLite database in that volume, also set `DATABASE_URL=sqlite:////data/trading.db`; otherwise the default database path is outside `/data`.
+
+```powershell
+docker volume create trading-data
+docker compose up --build
+```
+
 ### Try the demo
 
 The application uses `src/v1/demo.db` by default. No environment commands are needed to select the demo. You can override the database with `DATABASE_URL` in `src/.env`. Local database files are ignored by Git.
@@ -234,3 +253,7 @@ make test-e2e
 Browser tests run the main flows on desktop and mobile, including purchases, order cancellation, case opening, and recovery from API errors.
 
 Tests use separate databases and leave application data alone. Browser tests start their own servers on ports `8765` and `5174`; those ports need to be free.
+
+## CI/CD
+
+GitHub Actions runs the backend Pytest suite on pushes and pull requests targeting `main`. Frontend lint/build and browser tests are not currently in the workflow. The live demo is hosted on Railway; deployment is managed separately by the Railway service's GitHub integration.
